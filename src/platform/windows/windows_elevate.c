@@ -1,9 +1,10 @@
 #include "bongo_cat/platform.h"
 #include "bongo_cat/log.h"
 #include "bongo_cat/common.h"
-#include "windows_utf8.h"
 
 #ifdef _WIN32
+/* UTF-8 <-> 宽字符: 只有 Windows 分支用到 (下面的 #else 是跨平台的 no-op 桩)。 */
+#include "windows_utf8.h"
 #include <stdio.h>
 #include <SDL3/SDL.h>
 #include <windows.h>

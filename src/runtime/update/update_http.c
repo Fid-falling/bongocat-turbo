@@ -14,7 +14,6 @@
 #include "bongo_cat/file.h"
 #include "bongo_cat/log.h"
 #include "bongo_cat/path.h"
-#include "windows_utf8.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,6 +22,9 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <winhttp.h>
+
+/* UTF-8 <-> wide conversion lives in the Windows platform layer only. */
+#include "windows_utf8.h"
 
 #define UPDATE_RESPONSE_LIMIT (1024u * 1024u)
 #define UPDATE_INITIAL_CAPACITY 8192u
