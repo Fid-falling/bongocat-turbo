@@ -1,4 +1,5 @@
 #include "runtime.h"
+#include "window_session.h"
 #include "renderer_fallback_state.h"
 #include <math.h>
 #include "bongo_cat/image.h"
@@ -156,6 +157,11 @@ BongoCatResult bongo_cat_window_create(BongoCatApp *app, BongoCatError *error) {
         bongo_cat_error_set(error, BONGO_CAT_ERROR_PLATFORM,
             "SDL initialization failed: %s", SDL_GetError());
         return BONGO_CAT_ERROR_PLATFORM;
+    }
+    /* 会话体检: 没有图形桌面会话就直接拒绝（Linux 才有实际检查）。 */
+    {
+        const BongoCatResult session = bongo_cat_window_check_session(error);
+        if (session != BONGO_CAT_OK) return session;
     }
     /* 选定渲染后端。Vulkan 可用时按 SDL_WINDOW_VULKAN 建窗并初始化设备;
        初始化失败 (驱动/设备被占用等) 会在下面回退到 OpenGL 重试一次。

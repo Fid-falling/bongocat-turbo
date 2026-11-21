@@ -250,6 +250,7 @@ set(BONGO_CAT_RUNTIME_SHELL_SOURCES
   src/runtime/shell/tray_renderer.c
   src/runtime/shell/tray_self_test.c
   src/runtime/shell/window.c
+  src/runtime/shell/window_session.c
   src/runtime/shell/window_background.c
   src/runtime/shell/window_display.c
   # 显示器几何的纯计算 + 自检 (window_display.c 只留"什么时候该动窗口")。
