@@ -246,4 +246,10 @@ bool bongo_cat_vk_selfcheck(BongoCatVkSelfCheck *report) {
 
 void bongo_cat_vk_set_render_scale(float scale) { (void)scale; }
 
+
+bool bongo_cat_vk_dynamic_rendering(const BongoCatVk *vk) {
+    (void)vk;
+    return false;
+}
+
 #endif /* !BONGO_CAT_HAS_VULKAN */

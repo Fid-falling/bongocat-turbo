@@ -147,6 +147,7 @@ void bongo_cat_cli_print_usage(FILE *out) {
         "\n"
         "Other:\n"
         "  --autostart                  Mark this launch as an autostart launch.\n"
+        "  --selfcheck                  Run the environment self-check, save the report and exit.\n"
         "  --secondary-pet=MODEL_ID     Run as an additional pet process.\n"
         "  --secondary-position=X,Y     Initial position for the additional pet.\n"
         "  --help, -h                   Show this help and exit.\n"
@@ -240,6 +241,7 @@ bool bongo_cat_startup_arguments(BongoCatApp *app, int argc, char **argv,
         else if (strcmp(arg, "--ci-ignore-global-input") == 0) app->smoke_ignore_global_input = true;
         else if (strcmp(arg, "--ci-pass-through") == 0) app->smoke_pass_through = true;
         else if (strcmp(arg, "--ci-context-menu") == 0) app->smoke_context_menu = true;
+        else if (strcmp(arg, "--selfcheck") == 0) app->selfcheck_cli = true;
         else if (strcmp(arg, "--ci-frame-series") == 0) app->smoke_frame_series = true;
         else if (strcmp(arg, "--ci-runtime-flow") == 0) app->smoke_runtime_flow = true;
         else if (strcmp(arg, "--ci-freeze-model") == 0) app->smoke_freeze_model = true;

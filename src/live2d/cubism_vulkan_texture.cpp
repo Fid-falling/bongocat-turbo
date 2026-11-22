@@ -40,20 +40,20 @@ struct VulkanTexture {
 /* 我们自己的单次命令缓冲 (SDK 那边是 VulkanManager 的方法, 这里直接用我们的池) */
 bool run_once(VkDevice device, VkCommandPool pool, VkQueue queue,
     const std::function<void(VkCommandBuffer)> &record) {
-    VkCommandBufferAllocateInfo allocate = {0};
+    VkCommandBufferAllocateInfo allocate = {};
     allocate.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
     allocate.commandPool = pool;
     allocate.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
     allocate.commandBufferCount = 1;
     VkCommandBuffer command = VK_NULL_HANDLE;
     if (vkAllocateCommandBuffers(device, &allocate, &command) != VK_SUCCESS) return false;
-    VkCommandBufferBeginInfo begin = {0};
+    VkCommandBufferBeginInfo begin = {};
     begin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
     begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
     if (vkBeginCommandBuffer(command, &begin) != VK_SUCCESS) return false;
     record(command);
     if (vkEndCommandBuffer(command) != VK_SUCCESS) return false;
-    VkSubmitInfo submit = {0};
+    VkSubmitInfo submit = {};
     submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
     submit.commandBufferCount = 1;
     submit.pCommandBuffers = &command;
@@ -111,7 +111,7 @@ void *bongo_cat_live2d_vulkan_create_texture(const void *pixels, int width,
     bool ok = run_once(device, pool, queue, [&](VkCommandBuffer command) {
         texture->image.SetImageLayout(command, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
             1, VK_IMAGE_ASPECT_COLOR_BIT);
-        VkBufferImageCopy region = {0};
+        VkBufferImageCopy region = {};
         region.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
         region.imageSubresource.layerCount = 1;
         region.imageExtent = {(uint32_t)width, (uint32_t)height, 1};

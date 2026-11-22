@@ -19,6 +19,10 @@ endif()
 include("${CMAKE_CURRENT_LIST_DIR}/GenCoreShim.cmake")
 
 add_library(glew_s STATIC "${CUBISM_GLEW_PATH}/src/glew.c")
+# 渲染组件是**共享库**, 而 glew 是被静态链进去的第三方 C 文件。非 Windows 平台上
+# 不编成 PIC 就会在链接 bongo_live2d.so 时报
+# "relocation R_X86_64_PC32 ... can not be used when making a shared object"。
+set_target_properties(glew_s PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(glew_s SYSTEM PUBLIC "${CUBISM_GLEW_PATH}/include")
 target_compile_definitions(glew_s PUBLIC GLEW_STATIC GLEW_NO_GLU)
 target_link_libraries(glew_s PUBLIC OpenGL::GL)

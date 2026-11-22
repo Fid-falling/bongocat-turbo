@@ -33,7 +33,9 @@ void bongo_cat_selfcheck_input(BongoCatSelfCheckBuilder *builder,
             "Raw Input 接收线程未运行：键盘/鼠标输入不会生效（常见原因是"
             "接收器启动失败或已被其它实例占用，详见日志 [input] 行）");
 #else
-    bongo_cat_selfcheck_add(builder, BONGO_CAT_SELFCHECK_WARN, "输入接收器",
-        "当前平台未提供接收器状态查询（仅 Windows 构建提供该检查）");
+    /* Linux 走 XInput2/evdev 的全局拾取，没有 Windows 那种"Raw Input 接收线程"，
+       所以这条检查在 Linux 上不适用 —— 判"通过"并说明原因，避免用户把警告当故障。 */
+    bongo_cat_selfcheck_add(builder, BONGO_CAT_SELFCHECK_PASS, "输入接收器",
+        "Linux 使用 XInput2 全局拾取（无独立接收线程，该检查不适用）");
 #endif
 }

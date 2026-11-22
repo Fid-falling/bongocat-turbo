@@ -108,19 +108,23 @@ static bool xdg_root(char *target, size_t capacity, const char *variable,
         child_path(target, capacity, fallback, "bongocat");
 }
 
+/*
+ * Linux 的默认布局: **所有东西放在同一个目录里**
+ *   <base>/bongocat/{config,data,models,cache,state,logs}
+ * base = $BONGO_CAT_HOME(若设置) 否则 $XDG_DATA_HOME 否则 ~/.local/share。
+ *
+ * 为什么不再按 XDG 拆成 config/data/state/cache 四个根: 桌宠是"一个应用一个自包含目录"
+ * 的形态, 用户的诉求很直接 —— 备份、迁移、打包、塞进沙盒都只需要拷一个文件夹;
+ * 拆成四份之后(设置在里面、缓存在那边、日志又在第三个地方)排障和清理都很别扭。
+ * BONGO_CAT_HOME 给了"完全不碰 XDG"的逃生口, 适合绿色版/测试隔离。
+ */
 static bool platform_trees(BongoCatStorageTrees *trees) {
-    if (!xdg_root(trees->config, sizeof(trees->config),
-            "XDG_CONFIG_HOME", ".config") ||
-        !xdg_root(trees->data, sizeof(trees->data),
-            "XDG_DATA_HOME", ".local/share") ||
-        !xdg_root(trees->state, sizeof(trees->state),
-            "XDG_STATE_HOME", ".local/state") ||
-        !xdg_root(trees->cache, sizeof(trees->cache),
-            "XDG_CACHE_HOME", ".cache")) return false;
-    if (!child_path(trees->models, sizeof(trees->models),
-        trees->data, "models")) return false;
-    return child_path(trees->logs, sizeof(trees->logs),
-        trees->state, "logs");
+    const char *override_dir = SDL_getenv("BONGO_CAT_HOME");
+    if (override_dir && override_dir[0]) return trees_under(trees, override_dir);
+    char app_root[BONGO_CAT_PATH_CAP];
+    if (!xdg_root(app_root, sizeof(app_root), "XDG_DATA_HOME", ".local/share"))
+        return false;
+    return trees_under(trees, app_root);
 }
 #endif
 

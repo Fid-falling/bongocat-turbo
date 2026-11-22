@@ -21,6 +21,7 @@
 #include "bongo_cat/sound.h"
 #include "bongo_cat/i18n.h"
 #include "bongo_cat/path.h"
+#include "bongo_cat/selfcheck.h"
 #include "model_cover_paths.h"
 #include "bongo_cat/overlay.h"
 #include "bongo_cat/preferences.h"
@@ -287,6 +288,39 @@ bool bongo_cat_app_initialize(BongoCatApp *app, int argc, char **argv,
         bongo_cat_window_set_visible(app, true);
     }
     bongo_cat_live2d_audit_run(app);
+    if (app->selfcheck_cli) {
+        /*
+         * --selfcheck: 跑一次自检、把报告写到 <存储根>/logs/、打印路径，然后把这次启动
+         * 标记成"已完成"让主循环立刻退出。退出码 = 有没有失败项，方便脚本判断。
+         */
+        BongoCatSelfCheckReport *report = SDL_malloc(sizeof(*report));
+        char path[BONGO_CAT_PATH_CAP] = {0};
+        if (!report) {
+            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
+                "[selfcheck] 内存不足, 无法生成报告");
+            app->exit_code = 1;
+            app->running = false;
+        } else {
+            bongo_cat_selfcheck_run(app, report);
+            if (bongo_cat_selfcheck_default_path(path, sizeof(path))) {
+                BongoCatError save_error = {0};
+                if (!bongo_cat_selfcheck_save(report, path, &save_error)) {
+                    SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
+                        "[selfcheck] 报告保存失败: %s",
+                        save_error.message[0] ? save_error.message : "unknown");
+                    path[0] = '\0';
+                }
+            }
+            SDL_LogInfo(BONGO_CAT_LOG_LIFECYCLE,
+                "[selfcheck] %u 项通过 / %u 项警告 / %u 项失败%s%s",
+                report->pass, report->warn, report->fail,
+                path[0] ? "；报告: " : "；报告保存失败",
+                path[0] ? path : "");
+            app->exit_code = report->fail ? 1 : 0;
+            app->running = false;
+            SDL_free(report);
+        }
+    }
     if (app->smoke_context_menu) bongo_cat_window_show_context_menu(app);
     /*
      * 测试钩子: BONGO_CAT_TEST_TRAY_RENDERER=1 时真实点一次托盘里的"渲染后端"那一项。

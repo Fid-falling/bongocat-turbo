@@ -95,5 +95,12 @@ function(bongo_cat_stage_cubism_assets target)
     install(DIRECTORY
       "${BONGO_CAT_CUBISM_SHADER_SOURCE_DIR}/"
       DESTINATION assets/FrameworkShaders COMPONENT Runtime)
+    # 编译好的 SPIR-V 也必须进包: POST_BUILD 只把它拷进构建目录, 而 Linux 的发行包
+    # 走 `cmake --install`, 漏了这一条自检就会报"缺少 FrameworkShaders/*.spv"。
+    if(BONGO_CAT_ENABLE_VULKAN AND BONGO_CAT_CUBISM_VK_SHADER_DIR)
+      install(DIRECTORY
+        "${BONGO_CAT_CUBISM_VK_SHADER_DIR}/"
+        DESTINATION assets/FrameworkShaders COMPONENT Runtime)
+    endif()
   endif()
 endfunction()

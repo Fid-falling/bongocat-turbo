@@ -140,13 +140,30 @@ bool bongo_cat_vk_create_instance(BongoCatVk *vk, BongoCatError *error) {
             k_validation_layer);
     if (vk->validation) extensions[extension_count++] = VK_EXT_DEBUG_UTILS_EXTENSION_NAME;
 
+    /*
+     * 协商实例版本: 按 loader 能给的最高版本请求, 上限 1.3。
+     * 固定 1.0 会导致 1.3 的特性结构体在规范上无效 (Linux loader 会判无效, 于是
+     * dynamicRendering 实际没开), 而 SDK 的 Vulkan 渲染器直接用 dynamic rendering,
+     * 结果就是 vkCmdBeginRendering 跳到空指针。
+     */
+    uint32_t loader_version = VK_API_VERSION_1_0;
+    {
+        PFN_vkEnumerateInstanceVersion enumerate_version =
+            (PFN_vkEnumerateInstanceVersion)vkGetInstanceProcAddr(NULL,
+                "vkEnumerateInstanceVersion");
+        if (enumerate_version) enumerate_version(&loader_version);
+    }
+    vk->instance_api = loader_version >= VK_API_VERSION_1_3 ?
+        VK_API_VERSION_1_3 : loader_version;
+    if (vk->instance_api < VK_API_VERSION_1_0) vk->instance_api = VK_API_VERSION_1_0;
+
     VkApplicationInfo application = {0};
     application.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
     application.pApplicationName = BONGO_CAT_NAME;
     application.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
     application.pEngineName = BONGO_CAT_NAME;
     application.engineVersion = VK_MAKE_VERSION(1, 0, 0);
-    application.apiVersion = VK_API_VERSION_1_0;
+    application.apiVersion = vk->instance_api;
 
     VkDebugUtilsMessengerCreateInfoEXT debug = {0};
     debug.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
@@ -256,6 +273,15 @@ bool bongo_cat_vk_create_device(BongoCatVk *vk, BongoCatError *error) {
     features.pNext = &features13;
     vkGetPhysicalDeviceFeatures2(vk->physical, &features);
     if (properties.apiVersion < VK_API_VERSION_1_3) features13.dynamicRendering = VK_FALSE;
+    /* 实例版本低于 1.3 时, VkPhysicalDeviceVulkan13Features 在规范上无效 -> 特性不会生效 */
+    if (vk->instance_api < VK_API_VERSION_1_3) features13.dynamicRendering = VK_FALSE;
+    vk->dynamic_rendering = features13.dynamicRendering == VK_TRUE;
+    SDL_LogInfo(BONGO_CAT_LOG_LIFECYCLE,
+        "[vulkan] 实例 API %u.%u, 设备 API %u.%u, dynamicRendering=%d",
+        VK_API_VERSION_MAJOR(vk->instance_api), VK_API_VERSION_MINOR(vk->instance_api),
+        VK_API_VERSION_MAJOR(properties.apiVersion),
+        VK_API_VERSION_MINOR(properties.apiVersion),
+        vk->dynamic_rendering ? 1 : 0);
     if (!extended_dynamic_state) extended.extendedDynamicState = VK_FALSE;
     VkDeviceCreateInfo create = {0};
     create.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;

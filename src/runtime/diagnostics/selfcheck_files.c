@@ -17,6 +17,10 @@
 
 #include <SDL3/SDL.h>
 #include <stdio.h>
+
+#ifndef _WIN32
+#include <sys/statvfs.h>
+#endif
 #include <string.h>
 
 #ifdef _WIN32
@@ -118,7 +122,17 @@ void bongo_cat_selfcheck_files(BongoCatSelfCheckBuilder *builder,
     char executable_dir[BONGO_CAT_PATH_CAP];
     bongo_cat_selfcheck_parent_dir(app ? app->executable_path : NULL,
         executable_dir, sizeof(executable_dir));
-    if (executable_dir[0]) writable_item(builder, "exe 目录", executable_dir);
+    /*
+     * AppImage 挂载点是只读的 squashfs: exe 目录不可写属于**正常状态**，
+     * 不该判成失败（用户看到"失败"会以为装坏了）。用 APPDIR/APPIMAGE 两个环境变量
+     * 识别 —— 这是 AppImage 运行时自己设置的，比猜路径可靠。
+     */
+    const bool packaged_readonly = executable_dir[0] &&
+        (SDL_getenv("APPIMAGE") != NULL || SDL_getenv("APPDIR") != NULL);
+    if (executable_dir[0] && packaged_readonly)
+        bongo_cat_selfcheck_add(builder, BONGO_CAT_SELFCHECK_PASS, "exe 目录",
+            "%s（由 AppImage 只读挂载提供，无需可写）", executable_dir);
+    else if (executable_dir[0]) writable_item(builder, "exe 目录", executable_dir);
     else
         bongo_cat_selfcheck_add(builder, BONGO_CAT_SELFCHECK_WARN, "exe 目录",
             "无法从启动路径推出 exe 目录，跳过写入检查");
@@ -155,11 +169,31 @@ void bongo_cat_selfcheck_files(BongoCatSelfCheckBuilder *builder,
             "%.1f GB 可用 / 共 %.1f GB（%s）", free_gb, total_gb, root);
     } else {
         bongo_cat_selfcheck_add(builder, BONGO_CAT_SELFCHECK_WARN,
-            "磁盘剩余空间", "无法读取存储根所在卷的剩余空间（%s）",
-            root[0] ? root : "存储根未解析");
+            "磁盘剩余空间", "系统未提供磁盘容量查询，跳过");
     }
 #else
-    bongo_cat_selfcheck_add(builder, BONGO_CAT_SELFCHECK_WARN,
-        "磁盘剩余空间", "当前平台暂不支持查询剩余空间（仅 Windows 构建提供）");
+    /* POSIX: statvfs 就够（Linux/macOS 都有），比"当前平台不支持"有用得多。 */
+    {
+        unsigned long long free_bytes = 0, total_bytes = 0;
+        bool have = false;
+        struct statvfs info;
+        if (root[0] && statvfs(root, &info) == 0) {
+            total_bytes = (unsigned long long)info.f_blocks * info.f_frsize;
+            free_bytes = (unsigned long long)info.f_bavail * info.f_frsize;
+            have = true;
+        }
+        if (have && total_bytes) {
+            double free_gb = (double)free_bytes / (1024.0 * 1024.0 * 1024.0);
+            double total_gb = (double)total_bytes / (1024.0 * 1024.0 * 1024.0);
+            BongoCatSelfCheckStatus status = free_bytes < (100ull << 20) ?
+                BONGO_CAT_SELFCHECK_FAIL : (free_bytes < (1024ull << 20) ?
+                    BONGO_CAT_SELFCHECK_WARN : BONGO_CAT_SELFCHECK_PASS);
+            bongo_cat_selfcheck_add(builder, status, "磁盘剩余空间",
+                "%.1f GB 可用 / 共 %.1f GB（%s）", free_gb, total_gb, root);
+        } else {
+            bongo_cat_selfcheck_add(builder, BONGO_CAT_SELFCHECK_WARN,
+                "磁盘剩余空间", "无法查询 %s 的容量（statvfs 失败）", root);
+        }
+    }
 #endif
 }

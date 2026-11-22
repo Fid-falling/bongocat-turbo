@@ -131,6 +131,14 @@ struct BongoCatVk {
     VkQueue queue;
     VkCommandPool command_pool;
     bool validation;
+    /* 实例用的 Vulkan 版本 (由 vkEnumerateInstanceVersion 协商, 最高到 1.3)。
+       以前固定请求 1.0, 于是 1.3 的特性结构体 (VkPhysicalDeviceVulkan13Features) 在
+       规范上是多余的: Windows 驱动睁一只眼闭一只眼, Linux 的 loader 会把它当无效,
+       dynamicRendering 实际没开 —— SDK 在 Vulkan 渲染器里直接调 vkCmdBeginRendering,
+       于是跳空指针崩溃。 */
+    uint32_t instance_api;
+    /* 设备上 dynamicRendering 是否真的启用 (SDK 的 Vulkan 渲染器依赖它) */
+    bool dynamic_rendering;
     /*
      * 这个上下文是否自己拥有 instance/device (以及 queue/物理设备)。
      *

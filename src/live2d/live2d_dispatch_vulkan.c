@@ -51,6 +51,18 @@ static const BongoCatRendererModuleOps *ops(void) {
 bool bongo_cat_live2d_vulkan_remember_backend(struct BongoCatVk *vk, int width,
     int height) {
     if (!vk || width <= 0 || height <= 0) return false;
+    /*
+     * SDK 的 Vulkan 渲染器内部直接调 vkCmdBeginRendering/EndRendering (Vulkan 1.3 的
+     * dynamic rendering)。设备没启用这个特性时, 那两次调用会走到空的 ICD 槽 -> SIGSEGV
+     * (Linux 上实测崩在 CubismRenderTarget_Vulkan::BeginDraw)。
+     * 所以这里先确认特性真的启用, 否则不登记 Vulkan 渲染器, 让 Live2D 回退 OpenGL。
+     */
+    if (!bongo_cat_vk_dynamic_rendering(vk)) {
+        SDL_LogWarn(SDL_LOG_CATEGORY_VIDEO,
+            "[live2d/vk] 设备未启用 dynamicRendering (需要 Vulkan 1.3 设备与实例), "
+            "Live2D 回退 OpenGL 渲染");
+        return false;
+    }
     /* 私有结构体只在这一行出现: 立刻抽成 POD 快照, 之后一路只传快照。 */
     BongoCatVkNativeInfo info = {0};
     if (!bongo_cat_vk_native_info(vk, &info)) {

@@ -254,6 +254,9 @@ typedef struct BongoCatVkNativeInfo {
     int image_count;    /* 交换链图像数 */
 } BongoCatVkNativeInfo;
 
+/* 设备上是否真的启用了 dynamicRendering (Vulkan 1.3 特性)。SDK 的 Vulkan 渲染器
+   直接调 vkCmdBeginRendering, 没有这个特性时用它就会跳到空指针 —— 调用方据此回退 GL。 */
+bool bongo_cat_vk_dynamic_rendering(const BongoCatVk *vk);
 bool bongo_cat_vk_native_info(const BongoCatVk *vk, BongoCatVkNativeInfo *info);
 
 /* 包装外部拥有的 VkImage (只借 view, 不接管所有权) */

@@ -368,6 +368,10 @@ bool bongo_cat_vk_ui_draw(BongoCatVk *vk, BongoCatVkTexture *texture,
     return true;
 }
 
+bool bongo_cat_vk_dynamic_rendering(const BongoCatVk *vk) {
+    return vk && vk->dynamic_rendering;
+}
+
 int bongo_cat_vk_max_texture_dimension(const BongoCatVk *vk) {
     if (!vk || vk->physical == VK_NULL_HANDLE) return 0;
     VkPhysicalDeviceProperties properties;

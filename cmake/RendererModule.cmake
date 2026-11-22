@@ -81,6 +81,12 @@ add_custom_command(TARGET bongo_live2d POST_BUILD
   COMMENT "Staging the Live2D renderer component into cores/"
   VERBATIM)
 
+# 除了 stage 到构建目录, 还必须能被 cmake --install 收进发行包。
+# Windows 的便携包直接拿 build 目录(所以以前没暴露); Linux/macOS 的打包脚本走的是
+# `cmake --install --component Runtime`, 漏掉这一条就会出现"包里没有渲染组件" ——
+# 自检报"未找到 Live2D 组件", 而且 Core 已导入时仍可能崩在渲染器创建路径上。
+install(FILES "$<TARGET_FILE:bongo_live2d>" DESTINATION cores COMPONENT Runtime)
+
 # 构建期断言: 组件的动态依赖表里不得出现 SDL 或 Core(组件必须是"薄"的:
 # 只有 Framework + 我们的桥接 + 生成的 shim)。这条断言把纪律 1/2 变成会失败的检查,
 # 而不是靠注释里的一句"请勿链接 SDL"。

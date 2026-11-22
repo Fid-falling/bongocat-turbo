@@ -217,6 +217,10 @@ typedef struct BongoCatApp {
     bool smoke_ignore_global_input;
     bool smoke_pass_through;
     bool smoke_context_menu;
+    /* --selfcheck: 启动后跑一次自检、把报告写到 <存储根>/logs/ 并退出（0=全通过/警告，
+       1=有失败项）。存在的理由: 用户报问题时只要附一句"跑 --selfcheck 把文件发我"，
+       不用在 GUI 里点一圈再找导出按钮。 */
+    bool selfcheck_cli;
     bool smoke_frame_audited;
     bool smoke_frame_series;
     bool smoke_runtime_flow;

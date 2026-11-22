@@ -334,7 +334,7 @@ void NativeModel::textures_begin() {
 bool NativeModel::textures_step(int index, BongoCatError *error) {
     if (!setting_ || index < 0 || index >= texture_count_) return true;
     if (bongo_cat_cubism_renderer_uses_vulkan()) {
-        BongoCatImage image = {0};
+        BongoCatImage image = {};
         const std::string texture_path = path(setting_->GetTextureFileName(index));
         /*
          * 与 GL 路径同一个工作尺寸上限: 两边都走 bongo_cat_image_model_texture_limit()
