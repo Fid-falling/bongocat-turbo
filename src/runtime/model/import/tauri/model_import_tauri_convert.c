@@ -6,6 +6,7 @@
  * 重新扫描, 因此产物必须能通过 Mver 的发现判据 (img/<mode>/ + config.json)。
  */
 #include "model_import_tauri_internal.h"
+#include "../model_import_behavior_declare.h"
 #include "bongo_cat/path.h"
 
 #include <stdio.h>
@@ -47,6 +48,9 @@ bool bongo_cat_import_tauri_convert_to_mver(
             sizeof(mode_root), model_root, sizeof(model_root)) ||
         !bongo_cat_tauri_copy_model_tree(candidate->directory, model_root, 0,
             error)) return false;
+    /* VTS 风格的包把表情/动作放成散落文件而清单里不声明: 这里补上，
+       否则行为目录为空 —— 轮盘两圈是空的、按键也没有可绑的条目。 */
+    bongo_cat_import_declare_loose_behaviors(model_root, candidate->setting, error);
     TauriConversionWorkspace *work = calloc(1, sizeof(*work));
     if (!work) {
         bongo_cat_error_set(error, BONGO_CAT_ERROR_MEMORY,

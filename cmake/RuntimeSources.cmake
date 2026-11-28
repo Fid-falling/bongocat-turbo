@@ -190,6 +190,7 @@ set(BONGO_CAT_RUNTIME_IMPORT_SOURCES
   src/runtime/model/import/model_import_archive.c
   src/runtime/model/import/model_import_adapter.c
   src/runtime/model/import/model_import_digest.c
+  src/runtime/model/import/model_import_behavior_declare.c
   src/runtime/model/import/model_import_digest_api.c
   src/runtime/model/import/model_import_digest_cache.c
   src/runtime/model/import/model_import_digest_path.c
