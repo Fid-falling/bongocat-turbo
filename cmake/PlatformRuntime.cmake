@@ -67,9 +67,6 @@ else()
       "Linux native build requires XInput2 and Xfixes development packages")
   endif()
   target_sources(bongo_cat_runtime PRIVATE
-    # 提权/拖放放行: 文件内部已按平台分叉, 非 Windows 分支给的是 no-op 桩 (恒 false /
-    # 空操作), 所以 Linux 也要编它 —— 否则 is_elevated / allow_file_drop 等符号缺失。
-    src/platform/windows/windows_elevate.c
     src/platform/linux/linux.c
     src/platform/linux/linux_evdev.c
     src/platform/linux/linux_evdev_devices.c
