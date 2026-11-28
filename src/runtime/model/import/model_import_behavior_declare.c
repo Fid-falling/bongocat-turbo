@@ -203,8 +203,11 @@ bool bongo_cat_import_declare_loose_behaviors(const char *model_directory,
     bool written = false;
     if (declared_expressions || declared_motions) {
         yyjson_write_err write_error;
+        /* 必须写成 UTF-8 原文, 不能转义成 \uXXXX: Cubism SDK 自带的 JSON 解析器对
+           Unicode 转义的支持不完整, 名字被转义后解析出来的字符串是坏的, 加载表达式时
+           会直接崩在组件里 (实测 0xC0000005 @ bongo_live2d.dll)。 */
         written = bongo_cat_json_write_file(manifest, mutable_doc,
-            YYJSON_WRITE_PRETTY | YYJSON_WRITE_ESCAPE_UNICODE, &write_error);
+            YYJSON_WRITE_PRETTY, &write_error);
         if (written)
             SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
                 "[import] 清单补声明: %s（表情 %d 条, 动作 %d 个）",
