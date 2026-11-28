@@ -8,9 +8,9 @@
 | 项 | 值 |
 | --- | --- |
 | 调研对象 | `TianMengLucky/BongoCat-X`，克隆位于 `%TEMP%\bcatx\BongoCat-X`，分支 `dev`，HEAD `0d0429defa0876c33bd7bfc0d0cd71bba16b02d7`（2026-10-14，`perf: trim render memory and remove the low-memory mode toggle`） |
-| 我方仓库 | `G:\bongocat-vulkan`，分支 `main`，HEAD `5d126a3`（`fix(vulkan): 修掉 Live2D 半透明边缘再乘一次 alpha…`） |
+| 我方仓库 | `E:\bongocat-vulkan`，分支 `main`，HEAD `5d126a3`（`fix(vulkan): 修掉 Live2D 半透明边缘再乘一次 alpha…`） |
 | 工作树状态（如实记录） | 本次调研开始时 `git status` 干净。调研过程中 **00:06:25-00:07:02** 有**另一个操作者**（共享同一工作区，非本次调研）改动了 11 个与本主题无关的文件（`include/bongo_cat/{app.h,config.h}`、`src/core/config_*.c`、`src/runtime/lifecycle/{app.c,frame_clock.c}`、`src/ui/preferences/{preferences_icons.h,preferences_pages.c,preferences_row_icons.c}`、`resources/assets/locales/en-US.json`，合计 +109/-9）。**本报告没有修改、也没有回退它们**；本报告唯一的文件写入是新建本文件（`LIVE2D-PLUGIN-PLAN.md`，未 `git add`） |
-| 本文件 | `G:\bongocat-vulkan\LIVE2D-PLUGIN-PLAN.md`（新建，未纳入 git） |
+| 本文件 | `E:\bongocat-vulkan\LIVE2D-PLUGIN-PLAN.md`（新建，未纳入 git） |
 | 前一轮已确认、本文件直接采用 | Core 是预编译二进制（可 dlopen）；Framework 是必须现场编译的源码树；因此可行路线 = 随包发**已编译插件** + 用户自备 **Core**；代价 = 不再是单文件 exe |
 
 ---
