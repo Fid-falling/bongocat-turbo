@@ -94,3 +94,6 @@ Desktop.ini
 !docs/vulkan-status-update-r72.md
 !docs/vulkan-status-update-r75.md
 !docs/build-environment-restore.md
+
+# 自动化工作目录（截图/日志/打包脚本等临时产物）
+.dsh-artifacts/
