@@ -45,11 +45,10 @@ void dial_items(Dial *d) {
 /* 当前页里有几个子项: 总数减去已翻过的页, 再夹到一页的上限 DIAL_PAGE */
 int dial_child_count(const Dial *d) {
     if (d->active < 0) return 0;
-    /* 一圈 DIAL_PAGE 个, 放不下就往外再开一圈 (最多 DIAL_RINGS 圈), 不再翻页。 */
-    const int remaining = (int)d->items[d->active].children;
-    const int capacity = DIAL_PAGE * DIAL_RINGS;
+    /* 当前页还剩几项, 再夹到一圈的上限 DIAL_PAGE。 */
+    const int remaining = (int)d->items[d->active].children - d->page * DIAL_PAGE;
     if (remaining <= 0) return 0;
-    return remaining > capacity ? capacity : remaining;
+    return remaining > DIAL_PAGE ? DIAL_PAGE : remaining;
 }
 
 /* 圈号夹紧 (注意: 这里的参数是圈号, 不是子项下标)。 */
@@ -125,7 +124,9 @@ DialItem dial_child_item(const Dial *d, int child, char *text, size_t capacity) 
     DialItem item = {0};
     if (child < 0 || child >= dial_child_count(d)) return item;
     const BongoCatMenuLabels *l = d->labels;
-    const size_t i = (size_t)child;   /* 分页已取消: 子项下标就是 index */
+    /* 全局下标 = 页偏移 + 圈内下标: 标签数组与命令值都按全局顺序排, 翻页时必须带上偏移,
+       否则第二页起的子项永远取不到 (旧代码就漏了这一步, 105 个表情只能显示前 16 个)。 */
+    const size_t i = (size_t)(d->page * DIAL_PAGE + child);
     item = d->items[d->active];
     item.children = 0;
     switch (d->active) {

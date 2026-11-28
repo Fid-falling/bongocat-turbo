@@ -32,7 +32,9 @@
 /* 子项不再是"一页 16 个", 而是按圈排: 第一圈满了就往外面再开一圈 (最多 DIAL_RINGS 圈)。
    每圈的槽位数仍然是 DIAL_PAGE —— 角度分布、命中判定、翻页残留逻辑都按它算。 */
 #define DIAL_PAGE 16
-#define DIAL_RINGS 3
+/* 一圈 16 项，超出就翻页。曾经试过"往外再开一圈"(3 圈 48 项)，但 48 项时每圈只有 32 设计单位的
+   厚度、标签比扇环还宽，画出来是一团乱；翻页反而更清楚，也能真正够到第 17 项之后的条目。 */
+#define DIAL_RINGS 1
 #define DIAL_CHILD_INNER 198.0f
 #define DIAL_CHILD_OUTER 262.0f
 #define DIAL_CHILD_GAP 70.0f
