@@ -275,6 +275,26 @@ static void release_embedded_component(void) {
         component.message[0] ? component.message : "unknown reason");
 }
 
+/* 带 Core 的定制包：把内嵌的 Cubism Core 释放到 <存储根>/cores/<平台>/<架构>/。
+ * 普通发布包里没有这个条目（release_core 返回 BONGO_CAT_ERROR_PLATFORM），静默跳过。
+ * 同样只降级：失败时用户仍可自己导入 Core。 */
+static void release_embedded_core(void) {
+    char directory[BONGO_CAT_PATH_CAP];
+    if (!bongo_cat_live2d_core_install_directory(directory,
+            sizeof(directory))) {
+        SDL_LogWarn(BONGO_CAT_LOG_LIFECYCLE,
+            "[live2d] 无法解析 Core 目录, 跳过内嵌 Cubism Core 的释放");
+        return;
+    }
+    BongoCatError core = {0};
+    BongoCatResult result =
+        bongo_cat_platform_embedded_assets_release_core(directory, &core);
+    if (result == BONGO_CAT_OK || result == BONGO_CAT_ERROR_PLATFORM) return;
+    SDL_LogWarn(BONGO_CAT_LOG_LIFECYCLE,
+        "[live2d] 释放内嵌 Cubism Core 失败, Live2D 将以诊断兜底继续: %s",
+        core.message[0] ? core.message : "unknown reason");
+}
+
 /* 参数 -> 存储路径 -> 日志 -> Live2D 组件与 Core, 顺序不能反: 日志路径来自 log_root,
    而 log_root 可能被 --storage-root= 改掉; 组件/Core 的目录又来自存储根, 且它们的
    发现结果必须写进日志, 所以只能排在 begin_log 之后。
@@ -286,6 +306,7 @@ bool bongo_cat_startup_prepare(BongoCatApp *app, int argc, char **argv,
         !bongo_cat_storage_paths_prepare(app, error)) return false;
     begin_log(app); log_storage_root(app);
     release_embedded_component();
+    release_embedded_core();
     BongoCatRendererModuleInfo modules[8];
     bongo_cat_renderer_module_scan(modules,
         sizeof(modules) / sizeof(modules[0]));

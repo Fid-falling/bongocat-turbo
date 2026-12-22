@@ -44,6 +44,31 @@ if(WIN32)
   bongo_cat_configure_embedded_cubism_assets()
   # 渲染组件也进内嵌资源包(cores/bongo_live2d.dll): 发行形态因此回到"只发单个 exe"。
   bongo_cat_configure_embedded_renderer_component()
+  # 可选: 把专有的 Cubism Core 也内嵌进包（只用于自用的定制构建; 正常发布包不开这个开关）。
+  #   -DBONGO_CAT_EMBED_CUBISM_CORE=ON     用 SDK 里的 windows/x86_64 Core DLL
+  #   -DBONGO_CAT_EMBED_CUBISM_CORE=<路径> 指定一个 DLL
+  # 运行时由 bongo_cat_platform_embedded_assets_release_core 释放到
+  # <存储根>/cores/windows/x86_64/, 现有 Core 查找逻辑就能看见它。
+  if(BONGO_CAT_EMBED_CUBISM_CORE)
+    if(BONGO_CAT_EMBED_CUBISM_CORE STREQUAL "ON")
+      set(BONGO_CAT_EMBED_CORE_FILE
+        "${BONGO_CAT_CUBISM_SDK}/Core/dll/windows/x86_64/Live2DCubismCore.dll")
+    else()
+      set(BONGO_CAT_EMBED_CORE_FILE "${BONGO_CAT_EMBED_CUBISM_CORE}")
+    endif()
+    if(NOT EXISTS "${BONGO_CAT_EMBED_CORE_FILE}")
+      message(FATAL_ERROR
+        "BONGO_CAT_EMBED_CUBISM_CORE points to a missing file: ${BONGO_CAT_EMBED_CORE_FILE}")
+    endif()
+    list(APPEND BONGO_CAT_ASSET_EXTRA_COMMANDS
+      COMMAND ${CMAKE_COMMAND} -E make_directory
+        "${BONGO_CAT_ASSET_STAGE}/cores/windows/x86_64"
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${BONGO_CAT_EMBED_CORE_FILE}"
+        "${BONGO_CAT_ASSET_STAGE}/cores/windows/x86_64/Live2DCubismCore.dll")
+    list(APPEND BONGO_CAT_ASSET_EXTRA_DEPENDS "${BONGO_CAT_EMBED_CORE_FILE}")
+    message(STATUS "BongoCat: embedding Cubism Core from ${BONGO_CAT_EMBED_CORE_FILE}")
+  endif()
   add_custom_command(OUTPUT "${BONGO_CAT_ASSET_PACK}"
     COMMAND ${CMAKE_COMMAND} -E rm -rf "${BONGO_CAT_ASSET_STAGE}"
     COMMAND ${CMAKE_COMMAND} -E make_directory

@@ -353,4 +353,11 @@ BongoCatResult bongo_cat_platform_embedded_assets_release_component(
     const char *directory, BongoCatError *error) {
     (void)directory; (void)error; return BONGO_CAT_ERROR_PLATFORM;
 }
+
+BongoCatResult bongo_cat_platform_embedded_assets_release_core(
+    const char *directory, BongoCatError *error) {
+    (void)directory;
+    (void)error;
+    return BONGO_CAT_ERROR_PLATFORM;
+}
 #endif

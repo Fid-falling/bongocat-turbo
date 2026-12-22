@@ -215,6 +215,13 @@ BongoCatResult bongo_cat_platform_embedded_assets(const char *target, BongoCatEr
 BongoCatResult bongo_cat_platform_embedded_assets_release_component(
     const char *directory, BongoCatError *error);
 /*
+ * 把内嵌在 exe 里的 Cubism Core 释放到 directory（<存储根>/cores/<平台>/<架构>/）。
+ * 只有带 Core 的定制包（-DBONGO_CAT_EMBED_CUBISM_CORE=ON）的资源包里才有这个条目；
+ * 普通包返回 BONGO_CAT_ERROR_PLATFORM（"没什么可释放"，不是错误）。
+ */
+BongoCatResult bongo_cat_platform_embedded_assets_release_core(
+    const char *directory, BongoCatError *error);
+/*
  * 用同一份可执行文件重新启动本进程 (切换渲染后端 / 启停便携模式之后)。
  * arguments 是附加的命令行参数 (可为 NULL 或空串), 调用方保证它安全。
  * 调用方必须**先**把单实例互斥体还回去 (bongo_cat_platform_single_instance_end),

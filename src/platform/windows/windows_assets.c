@@ -36,6 +36,7 @@
 #define ASSET_PATH_PREFIX "assets/"
 #define COMPONENT_DIRECTORY "cores"
 #define COMPONENT_LIBRARY "bongo_live2d.dll"
+#define COMPONENT_LIBRARY_CORE "Live2DCubismCore.dll"
 static uint16_t read16(const unsigned char *data) {
     return (uint16_t)(data[0] | (uint16_t)data[1] << 8);
 }
@@ -474,4 +475,88 @@ BongoCatResult bongo_cat_platform_embedded_assets_release_component(
         (unsigned)component_size);
     return BONGO_CAT_OK;
 }
+
+/*
+ * 把内嵌在 exe 里的 Cubism Core 释放到 directory（即 <存储根>/cores/<平台>/<架构>/）。
+ *
+ * 只有用 -DBONGO_CAT_EMBED_CUBISM_CORE 编出的"带 Core"包，资源包里才带这个条目
+ * （cores/windows/x86_64/Live2DCubismCore.dll）。Core 是 Live2D 的专有二进制，正常
+ * 发布包不含它、要用户自己导入；带 Core 包让用户拿到单个 exe 就能直接用。
+ * 语义与 release_component 一致：内容一致就不写；否则临时文件 + 原子替换；
+ * 失败只降级（Core 缺失时 Live2D 走诊断兜底），绝不让启动失败。
+ */
+BongoCatResult bongo_cat_platform_embedded_assets_release_core(
+    const char *directory, BongoCatError *error) {
+    if (!directory || !directory[0]) return BONGO_CAT_ERROR_ARGUMENT;
+    size_t size = 0;
+    const unsigned char *data = embedded_pack(&size);
+    if (!data || !size) {
+        bongo_cat_error_set(error, BONGO_CAT_ERROR_IO,
+            "Embedded application assets are unavailable");
+        return BONGO_CAT_ERROR_IO;
+    }
+    PackCursor cursor;
+    PackEntry entry;
+    if (!pack_begin(data, size, &cursor)) {
+        bongo_cat_error_set(error, BONGO_CAT_ERROR_FORMAT,
+            "Invalid embedded asset pack");
+        return BONGO_CAT_ERROR_FORMAT;
+    }
+    char entry_path[BONGO_CAT_PATH_CAP];
+    snprintf(entry_path, sizeof(entry_path), "%s/windows/x86_64/%s",
+        COMPONENT_DIRECTORY, COMPONENT_LIBRARY_CORE);
+    bool found = false;
+    while (pack_next(&cursor, &entry)) {
+        if (strcmp(entry.name, entry_path) == 0) { found = true; break; }
+    }
+    /* 普通包（没开 EMBED_CUBISM_CORE）里本来就没有核心条目：不是错误，没什么可释放。 */
+    if (!found) return BONGO_CAT_ERROR_PLATFORM;
+    char path[BONGO_CAT_PATH_CAP], temporary[BONGO_CAT_PATH_CAP];
+    if (!bongo_cat_path_join(path, sizeof(path), directory,
+            COMPONENT_LIBRARY_CORE) ||
+        !bongo_cat_path_join(temporary, sizeof(temporary), directory,
+            COMPONENT_LIBRARY_CORE ".tmp")) {
+        bongo_cat_error_set(error, BONGO_CAT_ERROR_ARGUMENT,
+            "Cannot compose the embedded Cubism Core path under %s", directory);
+        return BONGO_CAT_ERROR_ARGUMENT;
+    }
+    if (!(entry.flags & 1)) {
+        if (content_matches(path, data + entry.payload_offset,
+                entry.payload_size)) {
+            SDL_LogInfo(BONGO_CAT_LOG_LIFECYCLE,
+                "[live2d] 内嵌 Cubism Core 已就位(哈希一致, 无需释放): %s", path);
+            return BONGO_CAT_OK;
+        }
+    }
+    uint32_t core_size = 0;
+    unsigned char *bytes = component_bytes(data, size, &entry, &core_size,
+        error);
+    if (!bytes) return BONGO_CAT_ERROR_FORMAT;
+    if ((entry.flags & 1) && content_matches(path, bytes, core_size)) {
+        free(bytes);
+        SDL_LogInfo(BONGO_CAT_LOG_LIFECYCLE,
+            "[live2d] 内嵌 Cubism Core 已就位(哈希一致, 无需释放): %s", path);
+        return BONGO_CAT_OK;
+    }
+    if (!bongo_cat_path_create_directory(directory)) {
+        free(bytes);
+        bongo_cat_error_set(error, BONGO_CAT_ERROR_IO,
+            "Cannot create the Cubism Core directory: %s", directory);
+        return BONGO_CAT_ERROR_IO;
+    }
+    bool written = write_file(temporary, bytes, core_size, error);
+    free(bytes);
+    if (written) written = bongo_cat_file_replace(temporary, path, true);
+    if (!written) {
+        bongo_cat_file_remove(temporary);
+        if (error && !error->message[0]) bongo_cat_error_set(error,
+            BONGO_CAT_ERROR_IO, "Cannot replace the Cubism Core at %s", path);
+        return BONGO_CAT_ERROR_IO;
+    }
+    SDL_LogInfo(BONGO_CAT_LOG_LIFECYCLE,
+        "[live2d] 已释放内嵌 Cubism Core 到 %s (%u 字节)", path,
+        (unsigned)core_size);
+    return BONGO_CAT_OK;
+}
+
 #endif
