@@ -71,7 +71,10 @@ static bool draw_category_header(BongoCatPreferences *value,
     bool open = expandable && value->options_sections[section];
     nk_layout_row_dynamic(context, 56, 1);
     struct nk_rect row;
-    if (nk_widget(&row, context) == NK_WIDGET_INVALID) return false;
+    /* 被滚出可视区域时 nk_widget 返回 INVALID —— 这时**不能**当成"分类已折叠"返回 false,
+       否则展开着的参与清单会跟着不再画, 内容高度塌掉, maximum 归零, 滚动被弹回顶部
+       （"下滑被强制置顶"）。只跳过绘制, 展开状态照旧按 options_sections 返回。 */
+    if (nk_widget(&row, context) == NK_WIDGET_INVALID) return open;
     struct nk_command_buffer *canvas = nk_window_get_canvas(context);
     nk_fill_rect(canvas, row, 12, open ? p.selection : p.surface);
     nk_stroke_rect(canvas, row, 12, 1,

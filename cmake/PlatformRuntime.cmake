@@ -36,6 +36,7 @@ if(WIN32)
     src/platform/windows/windows_opacity.c
     src/platform/windows/windows_tray.c
     src/platform/windows/windows_assets.c
+    src/platform/windows/windows_assets_release.c
     src/platform/windows/windows_capture_probe.c
     # 自检用的三个系统事实 (RtlGetVersion / GetNativeSystemInfo / GetDiskFreeSpaceExW)
     src/platform/windows/windows_selfcheck.c
